@@ -134,7 +134,7 @@ body.ro .w{display:none!important}
     <div class="step"><span class="nr">1</span><h3>Tegenstander</h3></div>
     <div id="prepOpp"></div>
     <div class="step"><span class="nr">2</span><h3>Wie is er, en hoe is de moraal vandaag?</h3></div>
-    <div class="row" style="margin:2px 0 6px"><button class="sbtn" id="prepAll">Iedereen aanwezig</button><small id="prepCount" style="color:var(--mut)"></small></div>
+    <div class="row" style="margin:2px 0 6px"><button class="sbtn" id="prepAll">Aanwezigheid</button><small id="prepCount" style="color:var(--mut)"></small></div>
     <div id="prepList"></div>
     <div class="step"><span class="nr">3</span><h3>Opstelling maken</h3></div>
     <div class="ctl in" id="prepSet">
@@ -263,10 +263,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
   <div class="ctl in" id="teamSet">
     <label>Kwarten<select id="qLen"><option value="1050">4 × 17,5 min</option><option value="900">4 × 15 min</option></select></label>
     <label>Wisselmoment<select id="subEvery"><option value="0">Per kwart</option><option value="300">Elke 5 min</option><option value="450">Elke 7,5 min</option><option value="600">Elke 10 min</option><option value="900">Elke 15 min</option></select></label>
-    <label>Keeper<span class="seg" id="gkMode"><button data-g="vast">Vast</button><button data-g="wissel">Wisselt mee</button></span></label>
+    <label>Keeper<span class="seg" id="gkMode"><button data-g="vast">Vast</button><button data-g="kwart">Per kwart</button><button data-g="helft">Per helft</button></span></label>
   </div>
   <h2 style="font-size:24px;margin:22px 0 4px">Spelers</h2>
-  <div class="row w"><button class="sbtn" id="allPresent">Iedereen aanwezig</button><span style="color:var(--mut);font-size:14px">Aanwezigheid geldt alleen voor deze wedstrijd.</span></div>
+  <div class="row w"><button class="sbtn" id="allPresent">Aanwezigheid</button><span style="color:var(--mut);font-size:14px">Aanwezigheid geldt alleen voor deze wedstrijd.</span></div>
   <table class="stack"><thead><tr><th>Aanwezig</th><th>Naam</th><th>Positie</th><th>Moraal</th><th></th></tr></thead><tbody id="roster"></tbody></table>
   <div class="row w"><button class="sbtn" id="addPlayer">+ Speler toevoegen</button></div>
 </section>
@@ -306,6 +306,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 <div class="gfields" id="goalFields"><label>Kwart<select id="goalQ"><option value="1">Kwart 1</option><option value="2">Kwart 2</option><option value="3">Kwart 3</option><option value="4">Kwart 4</option></select></label><label>Minuut in de wedstrijd<input id="goalMin" type="number" inputmode="numeric" min="0" max="80" step="1"></label></div>
 <div class="row"><button class="sbtn" id="goalTimeBtn">Andere minuut</button><button class="go" id="goalSave">Opslaan</button><button class="sbtn" id="goalDel" hidden>Verwijderen</button><button class="sbtn" id="goalCancel">Annuleren</button></div></div></div>
 <div class="modal" id="endModal" hidden><div class="card"><h3 style="font-size:24px">Wedstrijd afgelopen</h3><p id="endScore" class="cond" style="font-size:46px;font-weight:800;margin:6px 0 4px"></p><p style="color:var(--mut);font-size:14px;margin:0">Afsluiten zet de wedstrijd bij Uitslagen en opent het verslag om te delen. Daarna staat een nieuwe wedstrijd klaar met hetzelfde team.</p><div class="row"><button class="go" id="endSave">Afsluiten en opslaan</button><button class="sbtn" id="endEdit">Bewerken</button></div></div></div>
+<div class="modal" id="presModal" hidden><div class="card"><h3 style="font-size:24px">Aanwezigheid</h3><p style="color:var(--mut);font-size:14px;margin:4px 0 0">Vinkje aan is aanwezig, uit is afwezig. Geldt alleen voor deze wedstrijd.</p>
+<div class="row" style="margin:10px 0 4px"><button class="sbtn" id="presAllOn">Alles aan</button><button class="sbtn" id="presAllOff">Alles uit</button><small id="presCnt" style="color:var(--mut)"></small></div>
+<div id="presList"></div><div class="row" style="margin-bottom:0"><button class="go" id="presDone" style="flex:1">Klaar</button></div></div></div>
 <div class="modal" id="stopModal" hidden><div class="card"><h3 style="font-size:24px">Wedstrijd stoppen?</h3><p style="color:var(--mut);font-size:15px;margin:6px 0 0">Weet je het zeker? De klok stopt en de wedstrijd kan niet verder.</p><div class="row"><button class="go" id="stopYes" style="background:#e0412f">Ja, stoppen</button><button class="sbtn" id="stopNo">Nee</button></div></div></div>
 <div class="modal" id="stopSave" hidden><div class="card"><h3 style="font-size:24px">Wedstrijd gestopt</h3><p id="stopScore" class="cond" style="font-size:42px;font-weight:800;margin:6px 0 4px"></p><p style="color:var(--mut);font-size:14px;margin:0">Uitslag opslaan bij Uitslagen (als gestaakt), of alles wissen?</p><div class="row"><button class="go" id="stopKeep">Uitslag opslaan</button><button class="sbtn" id="stopWipe" style="border-color:#e0412f;color:#e0412f">Wissen</button></div></div></div>
 <div class="modal" id="motmModal" hidden><div class="card"><h3 style="font-size:24px">Man of the match</h3><p style="margin:6px 0 0;color:var(--mut);font-size:14px">Wie was vandaag de man of the match? Die komt op het verslag.</p><div class="opts" id="motmOpts"></div><div class="row"><button class="sbtn" id="motmSkip">Overslaan</button></div></div></div>
@@ -317,13 +320,14 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 
 <style>
 .ctl.in{padding:0}
+.prl{display:flex;gap:12px;align-items:center;padding:9px 2px;border-top:1px solid var(--line);font-weight:700;font-size:17px;cursor:pointer}.prl input{width:26px;height:26px;accent-color:var(--turf);flex:none}.prl small{font-weight:500;color:var(--mut);font-size:13px;margin-left:auto}
 .clock .stopb{background:#e0412f;border-color:#e0412f;color:#fff}
 body.pre .stopb{display:none}
 .step{display:flex;gap:10px;align-items:center;margin:18px 0 8px}.step:first-child{margin-top:0}
 .step .nr{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font:800 16px Barlow,sans-serif;flex:none}
 .step h3{font-size:20px;margin:0}
 #prepOpp #oppSide{display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-items:stretch;padding:0;border:0}#prepOpp .pick{grid-column:1/-1}
-.pr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
 .pr .chk{width:34px;height:34px;border-radius:9px;border:2px solid var(--turf);background:var(--turf);color:#fff;font-weight:800;font-size:18px}
 .pr.off .chk{background:none;color:transparent}.pr.off .nm{opacity:.45;text-decoration:line-through}
 .pr .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pr .nm small{display:block;font-weight:500;color:var(--mut);font-size:12px}
@@ -424,6 +428,7 @@ const onField=()=>new Set(Object.values(live.lineup).filter(Boolean));
 const isInj=id=>!!(live.inj||{})[id];
 const isAvail=p=>!!p&&p.pos!=='Geblesseerd'&&!(live.absent||{})[p.id]&&!isInj(p.id);
 const rotGK=()=>!!team.rotGK;
+const gkOk=q=>rotGK()&&!!q&&(team.gkEvery!=='helft'||q===3||q===1);
 const nSlots=()=>rotGK()?11:10;
 const fixedGK=p=>!rotGK()&&p.pos==='Keeper';
 const fieldPool=()=>team.players.filter(p=>isAvail(p)&&!fixedGK(p));
@@ -475,7 +480,7 @@ function planSubs(L,playedOf,sat,qStart,gkOnly){const slots=FORM[live.formation]
  const blocked=binSlots();const bench=team.players.filter(p=>!on.has(p.id)&&isAvail(p)&&!inBin(p.id)&&!fixedGK(p)).sort((a,b)=>((sat[b.id]||0)>0)-((sat[a.id]||0)>0)||eff(a.id)-eff(b.id));
  const used=new Set(),out=[];
  for(const b of bench){const must=(sat[b.id]||0)>0;let best=null,bs=-Infinity;
-  for(const s of slots){if((s.pos==='Keeper'&&(!rotGK()||!qStart))||(gkOnly&&s.pos!=='Keeper')||used.has(s.id))continue;const fid=L[s.id];if(!fid&&blocked.has(s.id))continue;const f=fit(b.pos,s.pos,true);if(f<0.5)continue;
+  for(const s of slots){if((s.pos==='Keeper'&&!gkOk(qStart))||(gkOnly&&s.pos!=='Keeper')||used.has(s.id))continue;const fid=L[s.id];if(!fid&&blocked.has(s.id))continue;const f=fit(b.pos,s.pos,true);if(f<0.5)continue;
    let d;if(!fid)d=1e7;else{const fp=P(fid);d=(fp&&!isAvail(fp))?1e6:eff(fid)-eff(b.id)}
    if(d<45&&!must)continue;const sc=d+f*20;if(sc>bs){bs=sc;best=s}}
   if(best){used.add(best.id);out.push({slot:best.id,out:L[best.id]||null,in:b.id,ok:true,must})}}
@@ -499,7 +504,7 @@ function startPause(){audio();const c=live.clock;if(!c.run&&!c.done&&gc()<=0&&!o
 function tick(){const c=live.clock,e=el();
  if(c.run&&e>=qLen()){if(canW){c.base=qLen();c.run=false;c.done=true;saveLive()}}
  const g=gc(),si=subInt();if(c.run&&lastG!=null&&e<qLen()-5){const k=Math.floor(g/si),k0=Math.floor(lastG/si);if(k>k0&&lastG>0){flash('Wisselmoment');whistle(1,.5);if(canW)proposeSubs(true,false,false)}}
- const doneKey=c.q+':'+c.done;if(lastDone!=null&&doneKey!==lastDone&&c.done){flash(c.q>=4?'Einde wedstrijd':'Einde kwart '+c.q);whistle(3,.9);if(canW&&c.q<4){if((c.q*qLen())%si<6)proposeSubs(true,true,false);else if(rotGK())proposeSubs(true,true,true);else prop=null}renderAll();if(canW&&c.q>=4)setTimeout(openEnd,1800)}
+ const doneKey=c.q+':'+c.done;if(lastDone!=null&&doneKey!==lastDone&&c.done){flash(c.q>=4?'Einde wedstrijd':'Einde kwart '+c.q);whistle(3,.9);if(canW&&c.q<4){if((c.q*qLen())%si<6)proposeSubs(true,c.q+1,false);else if(gkOk(c.q+1))proposeSubs(true,c.q+1,true);else prop=null}renderAll();if(canW&&c.q>=4)setTimeout(openEnd,1800)}
  lastDone=doneKey;lastE=e;lastG=g;checkCards();renderClock();renderCards();renderPlayers()}
 
 /* ---------- render ---------- */
@@ -547,7 +552,7 @@ function renderLists(){const on=onField(),pls=team.players;
 function renderProp(){const b=$('prop');if(!prop||!canW){b.hidden=true;return}b.hidden=false;
  const slots=FORM[live.formation].s;
  b.innerHTML=`<h3>Wisselvoorstel <small>${prop.length?'op speeltijd en seizoen':''}</small></h3>`+(prop.length?prop.map((s,i)=>{const sl=slots.find(x=>x.id===s.slot);return `<label class="sw"><input type="checkbox" data-i="${i}" ${s.ok?'checked':''}><span><span class="out">${esc(P(s.out)?.name||'Lege plek')}</span> ${s.out?mins(played(s.out)):''} → <span class="in">${esc(P(s.in)?.name)}</span> ${mins(played(s.in))}<small>${esc(sl?.pos||'')}${s.must?' · zat vorige keer ook al op de bank':''}</small></span></label>`}).join('')+`<div class="row"><button class="go" id="applyProp">Wissels doorvoeren</button><button class="sbtn" id="skipProp">Overslaan</button></div>`:'<p class="empty">Speeltijd is in balans, geen wissel nodig.</p><div class="row"><button class="sbtn" id="skipProp">Sluiten</button></div>')}
-function renderCtl(){[...$('gkMode').children].forEach(b=>b.classList.toggle('on',(b.dataset.g==='wissel')===rotGK()));const nP=team.players.length,nA=team.players.filter(p=>!(live.absent||{})[p.id]).length;$('presBtn').textContent=nA+' van '+nP+' aanwezig';const cs=$('captain');if(document.activeElement!==cs){cs.innerHTML='<option value="">Geen</option>'+team.players.filter(p=>isAvail(p)||p.id===live.captain).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');cs.value=live.captain&&P(live.captain)?live.captain:''}$('formation').innerHTML=Object.entries(FORM).map(([k,f])=>`<option value="${k}">${f.n}</option>`).join('');$('formation').value=live.formation;
+function renderCtl(){[...$('gkMode').children].forEach(b=>b.classList.toggle('on',b.dataset.g===(!rotGK()?'vast':team.gkEvery==='helft'?'helft':'kwart')));const nP=team.players.length,nA=team.players.filter(p=>!(live.absent||{})[p.id]).length;$('presBtn').textContent=nA+' van '+nP+' aanwezig';const cs=$('captain');if(document.activeElement!==cs){cs.innerHTML='<option value="">Geen</option>'+team.players.filter(p=>isAvail(p)||p.id===live.captain).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');cs.value=live.captain&&P(live.captain)?live.captain:''}$('formation').innerHTML=Object.entries(FORM).map(([k,f])=>`<option value="${k}">${f.n}</option>`).join('');$('formation').value=live.formation;
  [...$('mode').children].forEach(b=>b.classList.toggle('on',b.dataset.m===live.mode));$('qLen').value=String(live.qLen);$('subEvery').value=String(+live.subEvery===0?0:subInt());
  const started=gc()>0;$('qLen').disabled=started}
 function renderRoster(){if($('t-roster').contains(document.activeElement))return;
@@ -575,12 +580,12 @@ function layout(){const ph=isPre()?'pre':'live';document.body.classList.toggle('
  $('makeBtn').textContent=has?'Opnieuw opstellen':'Maak opstelling';
  $('modeHelp').textContent=(live.mode==='sterk'?'Sterk: opstelling met hoog moraal.':'Eerlijk: opstelling niet op basis van moraal.')+' Wisselbeleid blijft altijd eerlijk.';
  if(ph==='pre')renderPrep()}
-function renderPrep(){const ab=live.absent||{},n=team.players.filter(p=>!ab[p.id]).length;$('prepCount').textContent=n+' van '+team.players.length+' aanwezig';
- setHTML($('prepList'),team.players.length?team.players.map(p=>{const off=!!ab[p.id],inj=p.pos==='Geblesseerd';return `<div class="pr${off?' off':''}" data-id="${esc(p.id)}"><button class="chk" data-a aria-label="${esc(p.name)} aanwezig">✓</button><span class="nm">${esc(p.name)}<small>${inj?'Geblesseerd':esc(p.pos)}</small></span>${off||inj?'<span></span>':`<span class="mseg">${MORS.map(v=>`<button data-v="${v}" class="${(p.mor||'Medium')===v?'on':''}">${mlab(v)}</button>`).join('')}</span>`}</div>`}).join(''):'<div class="empty">Nog geen spelers. Voeg ze toe bij Selectie, onderaan.</div>')}
+function renderPrep(){const ab=live.absent||{},ps=team.players.filter(p=>!ab[p.id]);$('prepCount').textContent=ps.length+' van '+team.players.length+' aanwezig';
+ setHTML($('prepList'),!team.players.length?'<div class="empty">Nog geen spelers. Voeg ze toe bij Selectie, onderaan.</div>':!ps.length?'<div class="empty">Niemand aanwezig. Tik op Aanwezigheid.</div>':ps.map(p=>{const inj=p.pos==='Geblesseerd';return `<div class="pr" data-id="${esc(p.id)}"><span class="nm">${esc(p.name)}<small>${inj?'Geblesseerd':esc(p.pos)}</small></span>${inj?'<span></span>':`<span class="mseg">${MORS.map(v=>`<button data-v="${v}" class="${(p.mor||'Medium')===v?'on':''}">${mlab(v)}</button>`).join('')}</span>`}</div>`}).join(''))}
 $('prepList').onclick=e=>{const r=e.target.closest('.pr');if(!r)return;const p=P(r.dataset.id);if(!p)return;
  if(e.target.closest('[data-a]')){setPresent(p.id,!!(live.absent||{})[p.id]);return}
  const b=e.target.closest('[data-v]');if(b){p.mor=b.dataset.v;saveTeam();renderPrep();renderPlayers();renderRoster()}};
-$('prepAll').onclick=()=>$('allPresent').click();
+$('prepAll').onclick=openPres;
 $('prepStart').onclick=()=>{if(!onField().size){toast('Maak eerst een opstelling');return}startPause();window.scrollTo({top:0,behavior:'smooth'})};
 
 $('stopBtn').onclick=()=>{if(!canW)return;$('stopModal').hidden=false};
@@ -592,10 +597,10 @@ $('stopWipe').onclick=()=>{$('stopSave').hidden=true;live=newLive(live);for(cons
 
 /* ---------- events ---------- */
 $('startBtn').onclick=startPause;
-$('subNow').onclick=()=>{proposeSubs(false,live.clock.done||gc()<1);$('prop').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('subNow').onclick=()=>{proposeSubs(false,live.clock.done?live.clock.q+1:gc()<1?1:0);$('prop').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('makeBtn').onclick=()=>{if(gc()>0&&onField().size&&!document.body.dataset.ok){document.body.dataset.ok=1;toast('Wedstrijd loopt: druk nog een keer om opnieuw op te stellen');setTimeout(()=>delete document.body.dataset.ok,4000);return}makeLineup()};
 $('formation').onchange=e=>{live.formation=e.target.value;if(onField().size)reform();sel=null;prop=null;saveLive();renderAll()};
-$('gkMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;team.rotGK=b.dataset.g==='wissel';debtCache=null;saveTeam();renderAll();toast(team.rotGK?'De keepersplek wisselt nu mee in het eerlijke wisselen':'Vaste keeper: de keeper wisselt niet')};
+$('gkMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;team.rotGK=g!=='vast';if(g!=='vast')team.gkEvery=g;debtCache=null;saveTeam();renderAll();toast(g==='vast'?'Vaste keeper: de keeper wisselt niet, alleen bij blessure':g==='helft'?'Keeper wisselt alleen in de rust na kwart 2':'Keeper wisselt alleen bij het begin van een kwart')};
 $('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;live.mode=b.dataset.m;saveLive();renderCtl();layout();const t=$('modeTip');t.innerHTML=(live.mode==='sterk'?'<b>Sterk:</b> kies de opstelling met hoog moraal':'<b>Eerlijk:</b> kies de opstelling niet op basis van moraal')+'<small>Wisselbeleid blijft altijd eerlijk.</small>';t.classList.toggle('r',live.mode!=='sterk');t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,5000)};
 $('modeTip').onclick=e=>e.currentTarget.hidden=true;
 $('qLen').onchange=e=>{live.qLen=+e.target.value;saveLive();renderAll()};
@@ -636,7 +641,7 @@ function tapSlot(sid){if(!canW)return;const L=live.lineup;
 function injure(sid){const pid=live.lineup[sid],p=P(pid);if(!p)return;pushUndo();live.inj=live.inj||{};live.inj[pid]=true;
  const slot=FORM[live.formation].s.find(x=>x.id===sid),sp=slot?.pos,on=onField(),sat=live.sat||{};
  const cands=team.players.filter(b=>!on.has(b.id)&&isAvail(b)&&!inBin(b.id)&&(sp==='Keeper'||!fixedGK(b)));
- let best=null,bs=-1e9;for(const b of cands){const f=fit(b.pos,sp,true);if(f<-100)continue;const sc=(f>=0.5?1000:0)+f*20+((sat[b.id]||0)>0?50:0)-played(b.id)/30;if(sc>bs){bs=sc;best=b}}
+ let best=null,bs=-1e9;for(const b of cands){const f=sp==='Keeper'&&b.pos!=='Keeper'?({'Laatste man':0.9,'Verdediger - allround':0.8,'Voorstopper':0.7,'Allround':0.7}[b.pos]||0.5):fit(b.pos,sp,true);if(f<-100)continue;const sc=(f>=0.5?1000:0)+f*20+((sat[b.id]||0)>0?50:0)-played(b.id)/30;if(sc>bs){bs=sc;best=b}}
  const nl={...live.lineup};if(best)nl[sid]=best.id;else delete nl[sid];setLineup(nl,true);sel=null;if(prop)prop=null;saveLive();renderAll();
  flash(best?best.name+' erin voor '+p.name:p.name+' eruit');toast(p.name+' staat op blessure. Tik hem op de bank aan voor “Weer fit”.')}
 function tapBench(pid){if(!canW)return;if(sel&&sel.t==='slot'){const nl={...live.lineup,[sel.id]:pid};setLineup(nl);saveLive();sel=null}else sel=(sel&&sel.id===pid)?null:{t:'bench',id:pid};renderPlayers()}
@@ -806,15 +811,21 @@ async function openReport(m,mid,keepField){repFinal=!!m.final;repM=m;repId=mid||
  const txt=`${us?.name||'Wij'} JO12 – ${op?.name||'tegenstander'} ${m.opp?.team||''}: ${m.us}-${m.them}${m.final?'':' (tussenstand)'}`+(sc.length?`\nDoelpunten: ${sc.join(', ')}`:'')+(m.motm?`\nMan of the match: ${nmOf(m.motm)}`:'')+(m.captain?`\nCaptain: ${nmOf(m.captain)}`:'')+(cardsL.length?`\nKaarten: ${cardsL.map(c=>CK[c.color][1].toLowerCase()+' '+nmOf(c.pid)+' '+Math.floor((c.from||0)/60)+"'").join(', ')}`:'')+(field.length?`\nSpeeltijd veldspelers: ${Math.min(...field)} tot ${Math.max(...field)} minuten`:'');
  showCanvas(c,txt+(m.note&&m.note.trim()?'\n\n'+m.note.trim():''),true);$('noteWrap').hidden=false;if(!keepField)$('noteIn').value=m.note||''}
 function setPresent(id,yes){pushUndo();live.absent=live.absent||{};if(yes)delete live.absent[id];else{live.absent[id]=true;const nl={...live.lineup};let ch=false;for(const k in nl)if(nl[k]===id){delete nl[k];ch=true}if(ch)setLineup(nl,true);if(live.captain===id)live.captain=null}saveLive();renderAll()}
-$('allPresent').onclick=()=>{pushUndo();live.absent={};saveLive();const sv=document.activeElement;if(sv)sv.blur();renderAll()};
-$('presBtn').onclick=()=>{document.querySelector('#tabs button[data-t=roster]').click();$('tabs').scrollIntoView({behavior:'smooth'})};
-function moments(){const Q=qLen(),si=subInt(),END=4*Q,ts=[],seen=new Set();for(let t=si;t<END-5;t+=si){const q=Math.floor(t/Q)+1,w=t-(q-1)*Q;ts.push({t,label:w<1?'K'+q:'K'+q+' '+mmss(w),gk:false});seen.add(Math.round(t))}if(rotGK())for(let q=2;q<=4;q++){const t=(q-1)*Q;if(!seen.has(t))ts.push({t,label:'K'+q,gk:true})}return ts.sort((a,b)=>a.t-b.t)}
+function renderPres(){const ab=live.absent||{};$('presCnt').textContent=team.players.filter(p=>!ab[p.id]).length+' van '+team.players.length+' aanwezig';
+ $('presList').innerHTML=team.players.length?team.players.map(p=>`<label class="prl"><input type="checkbox" data-id="${esc(p.id)}" ${ab[p.id]?'':'checked'}>${esc(p.name)}<small>${esc(p.pos)}</small></label>`).join(''):'<p class="empty">Nog geen spelers.</p>'}
+function openPres(){if(!canW)return;const sv=document.activeElement;if(sv)sv.blur();renderPres();$('presModal').hidden=false}
+function presAll(on){pushUndo();live.absent={};if(!on){const nl={...live.lineup};for(const p of team.players){live.absent[p.id]=true}for(const k in nl)delete nl[k];setLineup(nl,true);live.captain=null}saveLive();renderAll();renderPres()}
+$('presList').onchange=e=>{const id=e.target.dataset.id;if(!id)return;setPresent(id,e.target.checked);renderPres()};
+$('presAllOn').onclick=()=>presAll(true);$('presAllOff').onclick=()=>presAll(false);
+$('presDone').onclick=()=>{$('presModal').hidden=true;renderAll()};
+$('allPresent').onclick=openPres;$('presBtn').onclick=openPres;
+function moments(){const Q=qLen(),si=subInt(),END=4*Q,ts=[],seen=new Set();for(let t=si;t<END-5;t+=si){const q=Math.floor(t/Q)+1,w=t-(q-1)*Q;ts.push({t,label:w<1?'K'+q:'K'+q+' '+mmss(w),gk:false});seen.add(Math.round(t))}for(let q=2;q<=4;q++){const t=(q-1)*Q;if(gkOk(q)&&!seen.has(t))ts.push({t,label:'K'+q,gk:true})}return ts.sort((a,b)=>a.t-b.t)}
 function buildSchedule(){let L={...live.lineup};if(!Object.values(L).filter(Boolean).length)return null;
  const pm={},g0=gc();for(const p of team.players)pm[p.id]=played(p.id);
  const onS=()=>new Set(Object.values(L).filter(Boolean));const sat={...(live.sat||{})};
  const segs=[{label:g0>0?'Nu':'K1',L:{...L}}];let tPrev=g0;
  for(const m of moments().filter(m=>m.t>g0+5)){for(const id of onS())pm[id]=(pm[id]||0)+(m.t-tPrev);tPrev=m.t;
-  const sw=planSubs(L,id=>pm[id]||0,sat,Math.abs(m.t%qLen())<1,m.gk);for(const x of sw)L[x.slot]=x.in;const o=onS();
+  const sw=planSubs(L,id=>pm[id]||0,sat,Math.abs(m.t%qLen())<1?Math.round(m.t/qLen())+1:0,m.gk);for(const x of sw)L[x.slot]=x.in;const o=onS();
   if(!m.gk)for(const p of team.players){if(!isAvail(p)||fixedGK(p))continue;sat[p.id]=o.has(p.id)?0:(sat[p.id]||0)+1}
   segs.push({label:m.label,L:{...L}})}
  const end=4*qLen();for(const id of onS())pm[id]=(pm[id]||0)+(end-tPrev);
