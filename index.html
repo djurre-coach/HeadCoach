@@ -51,6 +51,8 @@ body.ro .w{display:none!important}
 .menu li button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:6px 8px;border:0;background:none;border-radius:8px;min-height:44px}
 .menu li button:hover,.menu li button.on{background:var(--bg)}
 .menu small{color:var(--mut);display:block;font-size:13px}
+.mfoot{display:grid;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.mfoot button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;text-align:left;padding:0 12px}
+#usLogo{cursor:pointer}
 @media(max-width:520px){.brand{font-size:21px}.sync{display:none}}
 </style>
 <header class="top">
@@ -283,11 +285,13 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 <div id="flash"><div id="flashTxt"></div></div>
 <div class="modal" id="goalModal" hidden><div class="card"><h3 style="font-size:22px" id="goalTitle">Doelpunt</h3>
 <div id="goalWho"><p style="margin:8px 0 0;color:var(--mut);font-size:14px">Wie scoorde?</p><div class="opts" id="goalOpts"></div></div>
-<div class="gfields"><label>Kwart<select id="goalQ"><option value="1">Kwart 1</option><option value="2">Kwart 2</option><option value="3">Kwart 3</option><option value="4">Kwart 4</option></select></label><label>Minuut in de wedstrijd<input id="goalMin" type="number" inputmode="numeric" min="0" max="80" step="1"></label></div>
-<div class="row"><button class="go" id="goalSave">Opslaan</button><button class="sbtn" id="goalDel" hidden>Verwijderen</button><button class="sbtn" id="goalCancel">Annuleren</button></div></div></div>
+<p id="goalHint" style="margin:10px 0 0;color:var(--mut);font-size:14px">Tik op de speler: het doelpunt staat er direct in, met de minuut van de klok.</p>
+<div class="gfields" id="goalFields"><label>Kwart<select id="goalQ"><option value="1">Kwart 1</option><option value="2">Kwart 2</option><option value="3">Kwart 3</option><option value="4">Kwart 4</option></select></label><label>Minuut in de wedstrijd<input id="goalMin" type="number" inputmode="numeric" min="0" max="80" step="1"></label></div>
+<div class="row"><button class="sbtn" id="goalTimeBtn">Andere minuut</button><button class="go" id="goalSave">Opslaan</button><button class="sbtn" id="goalDel" hidden>Verwijderen</button><button class="sbtn" id="goalCancel">Annuleren</button></div></div></div>
 <div class="modal" id="shareModal" hidden><div class="card"><h3 style="font-size:22px">Stand delen</h3><img id="shareImg" alt="Uitslagplaatje" style="width:100%;border-radius:12px;margin-top:10px;display:block"><p style="color:var(--mut);font-size:14px;margin:8px 0 0">Lukt delen niet? Houd het plaatje ingedrukt en kies Bewaar afbeelding.</p><div class="row"><button class="go" id="shareGo">Delen</button><a class="sbtn" id="shareDl" download="stand.png" style="display:inline-flex;align-items:center;text-decoration:none">Opslaan</a><button class="sbtn" id="shareClose">Sluiten</button></div></div></div>
 <div class="modal" id="schedModal" hidden><div class="card wide"><h3 style="font-size:22px">Wisselschema</h3><p style="color:var(--mut);font-size:14px;margin:6px 0 10px">Plan voor de rest van de wedstrijd, eerlijk verdeeld op speeltijd en seizoen. Niemand zit twee wisselmomenten achter elkaar op de bank. Tijdens de wedstrijd volgt het wisselvoorstel hetzelfde plan, en past zich aan bij blessures of eigen wissels.</p><div class="scroll" id="schedTbl"></div><div class="row"><button class="go" id="schedShare">Deel als plaatje</button><button class="sbtn" id="schedClose">Sluiten</button></div></div></div>
 <div class="modal" id="cardModal" hidden><div class="card"><h3 style="font-size:22px">Kaart</h3><p style="margin:8px 0 0;color:var(--mut);font-size:14px">Wie kreeg de kaart?</p><div class="opts" id="cardOpts"></div><div class="colorpick" id="cardColor"><button data-c="groen" style="background:#55c27c">Groen · 2 min</button><button data-c="geel" style="background:#f2c230">Geel · 5 min</button><button data-c="rood" style="background:#e0412f;color:#fff">Rood</button></div><p style="color:var(--mut);font-size:13px;margin:8px 0 0">Het team speelt met één speler minder. De kaarttijd loopt alleen als de klok loopt. Na een groene of gele kaart komt de speler vanzelf terug op zijn plek.</p><div class="row"><button class="go" id="cardSave">Kaart geven</button><button class="sbtn" id="cardCancel">Annuleren</button></div></div></div>
+<input type="file" id="logoFile" accept="image/*" aria-hidden="true" tabindex="-1" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -413,10 +417,12 @@ function tick(){const c=live.clock,e=el();
 function clubById(id){return clubs.list.find(c=>c.id===id)}
 function logoHTML(id,cls='logo'){const c=clubById(id),src=logos[id];const ini=((c?.name||'?').replace(/\(.*?\)/g,'').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase().replace(/[^A-Z0-9]/g,''))||'?';if(src&&(/^data:image\//.test(src)||/^https:\/\//.test(src)))return `<img class="${cls}" src="${esc(src)}" alt="" referrerpolicy="no-referrer" data-ini="${ini}" onerror="this.outerHTML='<span class=&quot;${cls}&quot;>'+this.dataset.ini+'</span>'">`;return `<span class="${cls}">${ini}</span>`}
 function picker(host,getId,setId,label){const id=getId(),c=clubById(id);
- host.innerHTML=`<button class="pickbtn" aria-haspopup="listbox">${logoHTML(id)}<span class="nm">${esc(c?c.name:label)}</span><span aria-hidden="true">▾</span></button><div class="menu" hidden><input placeholder="Zoek club…" aria-label="Zoek club"><ul></ul></div>`;
+ host.innerHTML=`<button class="pickbtn" aria-haspopup="listbox">${logoHTML(id)}<span class="nm">${esc(c?c.name:label)}</span><span aria-hidden="true">▾</span></button><div class="menu" hidden><input placeholder="Zoek of typ een nieuwe club…" aria-label="Zoek club"><ul></ul><div class="mfoot"><button type="button" class="addc">+ Nieuwe club toevoegen</button>${id?'<button type="button" class="logoc">Logo van deze club wijzigen</button>':''}</div></div>`;
  const btn=host.querySelector('.pickbtn'),menu=host.querySelector('.menu'),inp=menu.querySelector('input'),ul=menu.querySelector('ul');
  const fill=()=>{const q=inp.value.trim().toLowerCase();const hits=clubs.list.filter(c=>!q||(c.name+' '+(c.city||'')).toLowerCase().includes(q)).slice(0,80);
-  ul.innerHTML=hits.length?hits.map(c=>`<li><button data-id="${esc(c.id)}" class="${c.id===id?'on':''}">${logoHTML(c.id)}<span>${esc(c.name)}<small>${esc(c.city||'')}</small></span></button></li>`).join(''):'<li class="empty" style="padding:10px">Geen club gevonden. Voeg hem toe onder Clubs.</li>'};
+  ul.innerHTML=hits.length?hits.map(c=>`<li><button data-id="${esc(c.id)}" class="${c.id===id?'on':''}">${logoHTML(c.id)}<span>${esc(c.name)}<small>${esc(c.city||'')}</small></span></button></li>`).join(''):'<li class="empty" style="padding:10px">Geen club gevonden. Tik hieronder op + Nieuwe club toevoegen.</li>'};
+ host.querySelector('.addc').onclick=()=>{let n=inp.value.trim();if(!n)n=(window.prompt('Naam van de nieuwe club')||'').trim();if(!n)return;const cid=addClubNamed(n);menu.hidden=true;setId(cid);toast(n+' toegevoegd. Tik op Logo om een logo te kiezen.')};
+ const lc=host.querySelector('.logoc');if(lc)lc.onclick=()=>{menu.hidden=true;pickLogo(id)};
  btn.onclick=()=>{if(!canW)return;menu.hidden=!menu.hidden;if(!menu.hidden){inp.value='';fill();inp.focus()}};
  inp.oninput=fill;ul.onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;menu.hidden=true;setId(b.dataset.id)};
 }
@@ -467,7 +473,7 @@ function renderMatches(){const nm=id=>P(id)?.name;const S=seasonStats(),rows=S.r
  $('season').innerHTML=rows.length?rows.map(r=>`<tr><td data-l="Speler">${esc(r.name)}</td><td class="num" data-l="Wedstr.">${r.n}</td><td class="num" data-l="Minuten">${Math.round(r.sec/60)}</td><td data-l="Speeltijd"><span class="bar" style="display:block"><i style="width:${Math.min(100,r.pct)}%;background:var(--turf)"></i></span> <small style="color:var(--mut)">${Math.round(r.pct)}%</small></td><td class="num" data-l="Goals">${r.g}</td><td class="num" data-l="Aanvoerder">${r.c}</td><td class="num" data-l="Speler v.d. w.">${r.s}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">Nog geen opgeslagen wedstrijden.</td></tr>';
  $('history').innerHTML=matches.length?matches.map(m=>{const oc=clubById(m.opp?.clubId);const sc=(m.goals||[]).filter(g=>!g.them).sort((x,y)=>gMin(x)-gMin(y)).map(g=>(nm(g.pid)||g.name||'?')+' '+gMin(g)+"'");return `<div class="match">${logoHTML(m.opp?.clubId)}<span><b>${esc(oc?.name||'Onbekende tegenstander')} ${esc(m.opp?.team||'')}</b><small>${esc(m.date)} · ${esc(m.opp?.str||'')} · ${esc(FORM[m.formation]?.n||'')}${m.captain?' · Aanvoerder: '+esc(nm(m.captain)||m.names?.[m.captain]||'?'):''}${m.motm?' · Speler v.d. wedstrijd: '+esc(nm(m.motm)||m.names?.[m.motm]||'?'):''}${sc.length?' · Goals: '+esc(sc.join(', ')):''}</small></span><span class="res">${m.us} – ${m.them}</span><span style="display:flex;gap:6px"><button class="x" data-rp="${esc(m.id)}" aria-label="Wedstrijdverslag" title="Verslag">≡</button><button class="x" data-sm="${esc(m.id)}" aria-label="Deel uitslag">↗</button>${canW?`<button class="x" data-dm="${esc(m.id)}" aria-label="Verwijder wedstrijd">×</button>`:''}</span></div>`}).join(''):'<p class="empty">Nog geen wedstrijden opgeslagen.</p>'}
 function renderClubs(){const q=$('clubSearch').value.trim().toLowerCase();const hits=clubs.list.filter(c=>!q||(c.name+' '+(c.city||'')).toLowerCase().includes(q));const show=hits.slice(0,60);
- $('clubList').innerHTML=(show.map(c=>`<div class="clubrow">${logoHTML(c.id)}<span><b>${esc(c.name)}</b> <small>${esc(c.city||'')}</small></span>${canW?`<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><label class="sbtn up" style="display:inline-flex;align-items:center">Foto<input type="file" accept="image/*" data-logo="${esc(c.id)}"></label><button class="sbtn" data-ll="${esc(c.id)}">Logo-link</button>${logos[c.id]?`<button class="sbtn" data-lx="${esc(c.id)}">Logo weg</button>`:''}</span><button class="x" data-dc="${esc(c.id)}" aria-label="Verwijder ${esc(c.name)}">×</button>`:'<span></span><span></span>'}</div>`).join('')||'<p class="empty">Geen clubs gevonden.</p>')+(hits.length>60?`<p class="empty">${hits.length-60} meer — zoek op naam of plaats.</p>`:'')}
+ $('clubList').innerHTML=(show.map(c=>`<div class="clubrow">${logoHTML(c.id)}<span><b>${esc(c.name)}</b> <small>${esc(c.city||'')}</small></span>${canW?`<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sbtn" data-pl="${esc(c.id)}">${logos[c.id]?'Nieuwe foto':'Foto'}</button><button class="sbtn" data-ll="${esc(c.id)}">Logo-link</button>${logos[c.id]?`<button class="sbtn" data-lx="${esc(c.id)}">Logo weg</button>`:''}</span><button class="x" data-dc="${esc(c.id)}" aria-label="Verwijder ${esc(c.name)}">×</button>`:'<span></span><span></span>'}</div>`).join('')||'<p class="empty">Geen clubs gevonden.</p>')+(hits.length>60?`<p class="empty">${hits.length-60} meer — zoek op naam of plaats.</p>`:'')}
 function renderAll(){debtCache=null;renderTop();renderBoard();renderCtl();renderClock();renderPlayers();renderProp();renderRoster();if(tab==='matches')renderMatches();if(tab==='clubs')renderClubs()}
 
 /* ---------- events ---------- */
@@ -485,16 +491,20 @@ $('oppStr').onchange=e=>{live.opp.str=e.target.value;saveLive()};
 function gMin(g){return g.min!=null?g.min:Math.floor(((g.q-1)*qLen()+(g.t||0))/60)}
 function curMin(){return Math.floor(gc()/60)}
 let gEdit=null,gPid=null,gThem=false;
-function openGoal(idx,them){gEdit=idx;const g=idx!=null?live.goals[idx]:null;gThem=g?!!g.them:them;gPid=g?(g.pid||''):null;
- $('goalTitle').textContent=g?'Doelpunt aanpassen':(gThem?'Doelpunt tegen':'Doelpunt voor ons');$('goalWho').hidden=gThem;$('goalDel').hidden=!g;
+let gCap=null;
+function openGoal(idx,them){gEdit=idx;const g=idx!=null?live.goals[idx]:null;gThem=g?!!g.them:them;gPid=g?(g.pid||''):null;gCap=g?null:{q:live.clock.q,min:curMin()};
+ $('goalTitle').textContent=g?'Doelpunt aanpassen':`Goal in minuut ${gCap.min}' · wie scoorde?`;$('goalWho').hidden=gThem;$('goalDel').hidden=!g;
+ $('goalFields').hidden=!g;$('goalTimeBtn').hidden=!!g;$('goalSave').hidden=!g;$('goalHint').hidden=!!g;
  const on=onField();const ps=team.players.filter(p=>!(live.absent||{})[p.id]).sort((a,b)=>on.has(b.id)-on.has(a.id));
  $('goalOpts').innerHTML=ps.map(p=>`<button data-p="${esc(p.id)}" class="${gPid===p.id?'on':''}">${esc(p.name)}</button>`).join('')+`<button data-p="" class="${gPid===''?'on':''}">Onbekend</button>`;
  $('goalQ').value=String(g?g.q:live.clock.q);$('goalMin').value=g?gMin(g):curMin();$('goalModal').hidden=false}
-$('plusThem').onclick=()=>openGoal(null,true);
+$('plusThem').onclick=()=>{pushUndo();const g={them:true,pid:null,name:'',q:live.clock.q,min:curMin()};live.goals.push(g);live.them++;saveLive();renderBoard();toast(`Tegendoelpunt in minuut ${g.min}'. Tik erop om aan te passen.`)};
 $('plusUs').onclick=()=>openGoal(null,false);
-$('goalOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;gPid=b.dataset.p;[...$('goalOpts').children].forEach(x=>x.classList.toggle('on',x===b))};
+$('goalOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;gPid=b.dataset.p;[...$('goalOpts').children].forEach(x=>x.classList.toggle('on',x===b));
+ if(gEdit==null&&$('goalFields').hidden){pushUndo();const g={pid:gPid||null,name:P(gPid)?.name||'',q:gCap.q,min:gCap.min};live.goals.push(g);live.us++;$('goalModal').hidden=true;saveLive();renderBoard();toast(`Goal! ${g.name||'Onbekend'} in minuut ${g.min}'`)}};
+$('goalTimeBtn').onclick=()=>{$('goalFields').hidden=false;$('goalTimeBtn').hidden=true;$('goalSave').hidden=false;$('goalHint').hidden=true;$('goalQ').value=String(gCap.q);$('goalMin').value=gCap.min};
 $('goalQ').onchange=e=>{const q=+e.target.value,lo=Math.floor((q-1)*qLen()/60),hi=Math.floor(q*qLen()/60);const m=+$('goalMin').value;if(!(m>=lo&&m<=hi))$('goalMin').value=lo};
-$('goalSave').onclick=()=>{if(!gThem&&gPid==null){toast('Kies eerst wie er scoorde');return}pushUndo();const q=+$('goalQ').value;let m=Math.max(0,Math.min(80,parseInt($('goalMin').value,10)||0));
+$('goalSave').onclick=()=>{if(!gThem&&gPid==null){toast('Kies eerst wie er scoorde');return}pushUndo();const q=+$('goalQ').value;let m=Math.max(0,Math.min(80,parseInt($('goalMin').value,10)||0));if(isNaN(q))return;
  const g={them:gThem||undefined,pid:gThem?null:(gPid||null),name:gThem?'':(P(gPid)?.name||''),q,min:m};if(g.them===undefined)delete g.them;
  if(gEdit!=null)live.goals[gEdit]=g;else{live.goals.push(g);if(gThem)live.them++;else live.us++;}
  $('goalModal').hidden=true;saveLive();renderBoard();toast(gEdit!=null?'Doelpunt aangepast':(gThem?'Tegendoelpunt genoteerd':'Goal!'))};
@@ -529,12 +539,20 @@ $('finish').onclick=async()=>{if(gc()<=0&&!live.us&&!live.them){toast('Er is nog
 $('newMatch').onclick=()=>{if(!document.body.dataset.nm){document.body.dataset.nm=1;toast('Druk nog een keer: stand en speeltijd worden gewist');setTimeout(()=>delete document.body.dataset.nm,4000);return}live=newLive(live);undoStack.length=0;sel=null;prop=null;saveLive();renderAll()};
 $('history').onclick=async e=>{const rp=e.target.closest('[data-rp]');if(rp){const m=matches.find(x=>x.id===rp.dataset.rp);if(m)openReport({...m,final:true});return}const sm=e.target.closest('[data-sm]');if(sm){const m=matches.find(x=>x.id===sm.dataset.sm);if(m)openShare({...m,final:true});return}const b=e.target.closest('[data-dm]');if(!b)return;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='?';toast('Tik nog een keer om te verwijderen');return}const id=b.dataset.dm;if(db)try{await db.doc('matches/'+id).delete()}catch(e){}else{matches=matches.filter(m=>m.id!==id);try{localStorage.setItem('hc:matches',JSON.stringify(matches))}catch(e){}renderMatches()}};
 $('clubSearch').oninput=renderClubs;
-$('addClub').onclick=()=>{const n=$('newClub').value.trim();if(!n)return;const c={id:'c'+uid(),name:n,city:''};clubs.list.push(c);clubs.list.sort((a,b)=>a.name.localeCompare(b.name,'nl'));$('newClub').value='';$('clubSearch').value=n;saveClubs();renderAll();renderClubs()};
+let logoTarget=null;
+function pickLogo(id){if(!id){toast('Kies eerst een club');return}logoTarget=id;const f=$('logoFile');f.value='';f.click()}
+$('logoFile').onchange=async e=>{const f=e.target.files?.[0],id=logoTarget;if(!f||!id)return;toast('Logo wordt verwerkt…');
+ try{const url=await resizeImg(f);logos[id]=url;delete removedSeed[id];try{localStorage.setItem('hc:nologo',JSON.stringify(removedSeed))}catch(err){}saveLogos();renderAll();if(tab==='clubs')renderClubs();toast('Logo opgeslagen')}
+ catch(err){toast('Deze foto kon niet als logo worden gelezen. Probeer een screenshot of PNG.')}};
+function addClubNamed(n){const ex=clubs.list.find(c=>c.name.toLowerCase()===n.toLowerCase());if(ex)return ex.id;const c={id:'c'+uid(),name:n,city:''};clubs.list.push(c);clubs.list.sort((a,b)=>a.name.localeCompare(b.name,'nl'));saveClubs();renderAll();if(tab==='clubs')renderClubs();return c.id}
+$('usLogo').onclick=()=>{if(canW)pickLogo(team.clubId)};
+$('addClub').onclick=()=>{const n=$('newClub').value.trim();if(!n){toast('Typ eerst de naam van de club');$('newClub').focus();return}addClubNamed(n);$('newClub').value='';$('clubSearch').value=n;renderClubs();toast(n+' toegevoegd')};
+$('newClub').onkeydown=e=>{if(e.key==='Enter')$('addClub').click()};
 $('clubList').addEventListener('click',e=>{const b=e.target.closest('[data-dc]');if(!b)return;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='?';toast('Tik nog een keer om de club te verwijderen');return}clubs.list=clubs.list.filter(c=>c.id!==b.dataset.dc);saveClubs();renderAll();renderClubs()});
 function saveLogos(){try{localStorage.setItem('hc:logos',JSON.stringify(logos))}catch(e){toast('Opslag vol: gebruik kleinere logo’s')}}
 function linkToData(url){return new Promise(res=>{const img=new Image();img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';img.onload=()=>{try{const s=160,r=Math.min(1,s/Math.max(img.width||s,img.height||s)),c=document.createElement('canvas');c.width=Math.max(1,Math.round((img.width||s)*r));c.height=Math.max(1,Math.round((img.height||s)*r));c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/png'))}catch(e){res(null)}};img.onerror=()=>res(null);img.src=url})}
 function canShow(url){return new Promise(res=>{const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>res(true);i.onerror=()=>res(false);i.src=url})}
-$('clubList').addEventListener('click',async e=>{const ll=e.target.closest('[data-ll]'),lx=e.target.closest('[data-lx]');
+$('clubList').addEventListener('click',async e=>{const pl=e.target.closest('[data-pl]');if(pl){pickLogo(pl.dataset.pl);return}const ll=e.target.closest('[data-ll]'),lx=e.target.closest('[data-lx]');
  if(lx){delete logos[lx.dataset.lx];removedSeed[lx.dataset.lx]=1;try{localStorage.setItem('hc:nologo',JSON.stringify(removedSeed))}catch(err){}saveLogos();renderAll();renderClubs();return}
  if(!ll)return;const id=ll.dataset.ll;let url=(window.prompt('Plak hier de link naar het logo (begint met https://)')||'').trim();if(!url)return;
  if(!/^https:\/\//i.test(url)){toast('De link moet met https:// beginnen');return}
