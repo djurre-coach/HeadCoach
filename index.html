@@ -98,7 +98,7 @@ body.ro .w{display:none!important}
     <div class="qdots" id="qdots"></div>
     <div class="t" id="time">17:30</div>
     <div class="nextsub" id="nextSub"></div>
-    <div class="btns w"><button class="big" id="startBtn">Start</button><button class="ghost" id="subNow">Wissels nu</button><button class="ghost" id="cardBtn">Kaart</button></div>
+    <div class="btns w"><button class="big" id="startBtn">Start</button><button class="ghost" id="subNow">Nu wisselen</button></div>
     <div class="cards" id="cardsLine"></div>
   </div>
   <div class="card">
@@ -138,7 +138,7 @@ body.ro .w{display:none!important}
   <button class="sbtn" id="presBtn" title="Aanwezigheid aanpassen"></button>
   <label>Kwarten<select id="qLen"><option value="1050">4 × 17,5 min</option><option value="900">4 × 15 min</option></select></label>
   <label>Captain<select id="captain"></select></label>
-  <label>Wisselmoment<select id="subEvery"><option value="0">Alleen per kwart</option><option value="-1">Halverwege elk kwart</option><option value="300">Elke 5 min</option><option value="450">Elke 7,5 min</option></select></label>
+  <label>Wisselmoment<select id="subEvery"><option value="0">Per kwart</option><option value="300">Elke 5 min</option><option value="450">Elke 7,5 min</option><option value="600">Elke 10 min</option><option value="900">Elke 15 min</option></select></label>
 </section>
 
 <style>
@@ -212,7 +212,7 @@ td input.pres{min-height:0;width:26px}
       </svg>
     </div>
     <div class="hint" id="hint">Tik een speler aan in het veld of op de bank om te wisselen.</div>
-    <button class="sbtn w" id="undoBtn" hidden>↶ Ongedaan maken</button>
+    <div class="row w" style="justify-content:center;margin:0"><button class="sbtn" id="undoBtn" hidden>↶ Ongedaan maken</button><button class="sbtn" id="cardBtn" style="border-color:var(--line);color:var(--mut)">Kaart geven</button></div>
   </div>
   <div class="panel">
     <div class="card prop" id="prop" hidden></div>
@@ -350,7 +350,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let db=null,canW=true,local=false,loaded=false;
 let team={clubId:'',players:[]},clubs={list:[]},logos={},matches=[];
 let live=newLive();
-let sel=null,prop=null,lastE=null,lastDone=null,ac=null,tab='roster';
+let lastG=null,sel=null,prop=null,lastE=null,lastDone=null,ac=null,tab='roster';
 function newLive(prev){return {id:'m'+uid(),date:today(),opp:{clubId:'',team:prev?.opp?.team||'',str:'Gemiddeld'},us:0,them:0,goals:[],formation:prev?.formation||'4-3-3',mode:prev?.mode||'sterk',qLen:prev?.qLen||1050,subEvery:prev?.subEvery??0,clock:{q:1,run:false,at:0,base:0,done:false},lineup:{},played:{}}}
 
 /* ---------- persistence ---------- */
@@ -363,7 +363,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout
 
 /* ---------- clock & time ---------- */
 const qLen=()=>live.qLen||1050;
-const subInt=()=>{const v=+live.subEvery;return v===-1?qLen()/2:v};
+const subInt=()=>{const v=+live.subEvery;return v===0?qLen():[300,450,600,900].includes(v)?v:450};
 function el(){const c=live.clock;return Math.min(qLen(),c.base+(c.run?(Date.now()-c.at)/1000:0))}
 function gc(){return (live.clock.q-1)*qLen()+el()}
 function P(id){return team.players.find(p=>p.id===id)}
@@ -412,18 +412,18 @@ function makeLineup(){const sterk=live.mode==='sterk',slots=FORM[live.formation]
  const nl=assign(ps,slots,(p,s)=>(sterk?(MOR[p.mor]||2)*10:Math.random()*25+Math.max(-12,Math.min(12,seasonDebt(p.id)/60*3)))+fit(p.pos,s.pos,!sterk)*4,p=>p.pos==='Wissel'?15:0);
  setLineup(nl);live.sat={};prop=null;sel=null;saveLive();renderAll();toast(sterk?'Sterkste opstelling staat klaar':'Eerlijke opstelling geloot')}
 function reform(){const slots=FORM[live.formation].s,ps=[...onField()].map(P).filter(Boolean);setLineup(assign(ps,slots,(p,s)=>fit(p.pos,s.pos,true)*4,()=>-1e6))}
-function planSubs(L,playedOf,sat,qStart){const slots=FORM[live.formation].s,on=new Set(Object.values(L).filter(Boolean));
+function planSubs(L,playedOf,sat,qStart,gkOnly){const slots=FORM[live.formation].s,on=new Set(Object.values(L).filter(Boolean));
  const eff=id=>playedOf(id)-seasonAdj(id);
  const blocked=binSlots();const bench=team.players.filter(p=>!on.has(p.id)&&isAvail(p)&&!inBin(p.id)&&!fixedGK(p)).sort((a,b)=>((sat[b.id]||0)>0)-((sat[a.id]||0)>0)||eff(a.id)-eff(b.id));
  const used=new Set(),out=[];
  for(const b of bench){const must=(sat[b.id]||0)>0;let best=null,bs=-Infinity;
-  for(const s of slots){if((s.pos==='Keeper'&&(!rotGK()||!qStart))||used.has(s.id))continue;const fid=L[s.id];if(!fid&&blocked.has(s.id))continue;const f=fit(b.pos,s.pos,true);if(f<0.5)continue;
+  for(const s of slots){if((s.pos==='Keeper'&&(!rotGK()||!qStart))||(gkOnly&&s.pos!=='Keeper')||used.has(s.id))continue;const fid=L[s.id];if(!fid&&blocked.has(s.id))continue;const f=fit(b.pos,s.pos,true);if(f<0.5)continue;
    let d;if(!fid)d=1e7;else{const fp=P(fid);d=(fp&&!isAvail(fp))?1e6:eff(fid)-eff(b.id)}
    if(d<45&&!must)continue;const sc=d+f*20;if(sc>bs){bs=sc;best=s}}
   if(best){used.add(best.id);out.push({slot:best.id,out:L[best.id]||null,in:b.id,ok:true,must})}}
  return out}
-function proposeSubs(auto,qStart){if(auto&&prop&&prop.auto)markMoment();const pr=planSubs(live.lineup,played,live.sat||{},qStart);pr.auto=!!auto;prop=pr;renderProp()}
-function applyProp(){if(!prop)return;const nl={...live.lineup};for(const s of prop)if(s.ok)nl[s.slot]=s.in;setLineup(nl);if(prop.auto)markMoment();prop=null;saveLive();renderAll();toast('Wissels doorgevoerd')}
+function proposeSubs(auto,qStart,gkOnly){if(auto&&prop&&prop.auto&&!prop.gk)markMoment();const pr=planSubs(live.lineup,played,live.sat||{},qStart,gkOnly);pr.auto=!!auto;pr.gk=!!gkOnly;prop=pr;renderProp()}
+function applyProp(){if(!prop)return;const nl={...live.lineup};for(const s of prop)if(s.ok)nl[s.slot]=s.in;setLineup(nl);if(prop.auto&&!prop.gk)markMoment();prop=null;saveLive();renderAll();toast('Wissels doorgevoerd')}
 
 /* ---------- alerts ---------- */
 function audio(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}if(ac.state!=='running')ac.resume()}catch(e){}}
@@ -439,9 +439,9 @@ function startPause(){audio();const c=live.clock;
  lastE=el();saveLive();renderAll()}
 function tick(){const c=live.clock,e=el();
  if(c.run&&e>=qLen()){if(canW){c.base=qLen();c.run=false;c.done=true;saveLive()}}
- if(c.run&&lastE!=null&&subInt()>0&&e<qLen()-5){const k=Math.floor(e/subInt()),k0=Math.floor(lastE/subInt());if(k>k0&&lastE>0){flash('Wisselmoment');whistle(1,.5);if(canW)proposeSubs(true,false)}}
- const doneKey=c.q+':'+c.done;if(lastDone!=null&&doneKey!==lastDone&&c.done){flash(c.q>=4?'Einde wedstrijd':'Einde kwart '+c.q);whistle(3,.9);if(canW&&c.q<4)proposeSubs(true,true);renderAll();if(canW&&c.q>=4)setTimeout(openEnd,1800)}
- lastDone=doneKey;lastE=e;checkCards();renderClock();renderCards();renderPlayers()}
+ const g=gc(),si=subInt();if(c.run&&lastG!=null&&e<qLen()-5){const k=Math.floor(g/si),k0=Math.floor(lastG/si);if(k>k0&&lastG>0){flash('Wisselmoment');whistle(1,.5);if(canW)proposeSubs(true,false,false)}}
+ const doneKey=c.q+':'+c.done;if(lastDone!=null&&doneKey!==lastDone&&c.done){flash(c.q>=4?'Einde wedstrijd':'Einde kwart '+c.q);whistle(3,.9);if(canW&&c.q<4){if((c.q*qLen())%si<6)proposeSubs(true,true,false);else if(rotGK())proposeSubs(true,true,true);else prop=null}renderAll();if(canW&&c.q>=4)setTimeout(openEnd,1800)}
+ lastDone=doneKey;lastE=e;lastG=g;checkCards();renderClock();renderCards();renderPlayers()}
 
 /* ---------- render ---------- */
 function clubById(id){return clubs.list.find(c=>c.id===id)}
@@ -467,7 +467,7 @@ function renderClock(){const c=live.clock,rem=qLen()-el();$('time').textContent=
  $('qLabel').textContent=c.done?(c.q>=4?'WEDSTRIJD AFGELOPEN':'RUST NA KWART '+c.q):'KWART '+c.q+(c.run?'':(el()>0?' · GEPAUZEERD':''));
  $('qdots').innerHTML=[1,2,3,4].map(q=>`<i class="${q<c.q||(q===c.q&&c.done)?'on':q===c.q?'now':''}"></i>`).join('');
  const b=$('startBtn');b.textContent=c.done?(c.q>=4?'Afronden':'Start kwart '+(c.q+1)):c.run?'Pauze':(el()>0?'Hervat':'Start');
- const si=subInt();let ns='';if(c.run&&si>0){const nx=(Math.floor(el()/si)+1)*si;if(nx<qLen()-5)ns='Volgende wissel over '+mmss(nx-el())}else if(c.done&&c.q<4)ns='Druk op start voor het volgende kwart';$('nextSub').textContent=ns}
+ const si=subInt(),g=gc(),nx=(Math.floor(g/si)+1)*si,endQ=c.q*qLen();let ns='';if(nx<4*qLen()-5){const inQ=nx<endQ-5?'':nx-endQ<6?' (einde kwart)':' (in kwart '+(Math.floor(nx/qLen())+1)+')';if(c.run)ns='Volgende wissel over '+mmss(nx-g)+inQ;else if(c.done&&c.q<4)ns='Druk op start voor het volgende kwart · wissel over '+mmss(nx-g)+' speeltijd'}else if(c.done&&c.q<4)ns='Druk op start voor het volgende kwart';$('nextSub').textContent=ns}
 function renderPlayers(){const slots=FORM[live.formation].s;
  setHTML($('players'),slots.map(s=>{const id=live.lineup[s.id],p=id&&P(id),y=s.y*1.6,isSel=sel&&sel.t==='slot'&&sel.id===s.id;
   if(!p)return `<g class="pp empty${isSel?' sel':''}" data-s="${s.id}" transform="translate(${s.x} ${y})"><circle class="disc" r="5.4"/><text class="ps" y="1">${esc(s.pos)}</text></g>`;
@@ -489,7 +489,7 @@ function renderProp(){const b=$('prop');if(!prop||!canW){b.hidden=true;return}b.
  const slots=FORM[live.formation].s;
  b.innerHTML=`<h3>Wisselvoorstel <small>${prop.length?'op speeltijd en seizoen':''}</small></h3>`+(prop.length?prop.map((s,i)=>{const sl=slots.find(x=>x.id===s.slot);return `<label class="sw"><input type="checkbox" data-i="${i}" ${s.ok?'checked':''}><span><span class="out">${esc(P(s.out)?.name||'Lege plek')}</span> ${s.out?mins(played(s.out)):''} → <span class="in">${esc(P(s.in)?.name)}</span> ${mins(played(s.in))}<small>${esc(sl?.pos||'')}${s.must?' · zat vorige keer ook al op de bank':''}</small></span></label>`}).join('')+`<div class="row"><button class="go" id="applyProp">Wissels doorvoeren</button><button class="sbtn" id="skipProp">Overslaan</button></div>`:'<p class="empty">Speeltijd is in balans, geen wissel nodig.</p><div class="row"><button class="sbtn" id="skipProp">Sluiten</button></div>')}
 function renderCtl(){[...$('gkMode').children].forEach(b=>b.classList.toggle('on',(b.dataset.g==='wissel')===rotGK()));const nP=team.players.length,nA=team.players.filter(p=>!(live.absent||{})[p.id]).length;$('presBtn').textContent=nA+' van '+nP+' aanwezig';const cs=$('captain');if(document.activeElement!==cs){cs.innerHTML='<option value="">Geen</option>'+team.players.filter(p=>isAvail(p)||p.id===live.captain).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');cs.value=live.captain&&P(live.captain)?live.captain:''}$('formation').innerHTML=Object.entries(FORM).map(([k,f])=>`<option value="${k}">${f.n}</option>`).join('');$('formation').value=live.formation;
- [...$('mode').children].forEach(b=>b.classList.toggle('on',b.dataset.m===live.mode));$('qLen').value=String(live.qLen);$('subEvery').value=String(live.subEvery);
+ [...$('mode').children].forEach(b=>b.classList.toggle('on',b.dataset.m===live.mode));$('qLen').value=String(live.qLen);$('subEvery').value=String(+live.subEvery===0?0:subInt());
  const started=gc()>0;$('qLen').disabled=started}
 function renderRoster(){if($('t-roster').contains(document.activeElement))return;
  $('roster').innerHTML=team.players.length?team.players.map(p=>`<tr data-id="${esc(p.id)}"><td data-l="Aanwezig"><input type="checkbox" class="pres" data-f="present" ${(live.absent||{})[p.id]?'':'checked'} ${canW?'':'disabled'} aria-label="${esc(p.name)} aanwezig"></td><td data-l="Naam"><input data-f="name" value="${esc(p.name)}" ${canW?'':'disabled'} aria-label="Naam"></td><td data-l="Positie"><select data-f="pos" ${canW?'':'disabled'} aria-label="Positie">${POS.map(o=>`<option ${o===p.pos?'selected':''}>${o}</option>`).join('')}</select></td><td data-l="Moraal"><select data-f="mor" ${canW?'':'disabled'} aria-label="Moraal" style="border-left:6px solid ${MCOL[p.mor]||'var(--y)'}">${['Hoog','Medium','Laag'].map(o=>`<option ${o===p.mor?'selected':''}>${o}</option>`).join('')}</select></td><td>${canW?`<button class="x" data-del="${esc(p.id)}" aria-label="Verwijder ${esc(p.name)}">×</button>`:''}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">Nog geen spelers. Voeg je selectie toe.</td></tr>'}
@@ -553,7 +553,7 @@ $('players').addEventListener('click',e=>{const g=e.target.closest('.pp');if(g)t
 $('bench').onclick=e=>{const b=e.target.closest('.bp');if(b)tapBench(b.dataset.p)};
 $('field').onclick=e=>{const b=e.target.closest('.bp');if(!b||!canW)return;const sid=Object.keys(live.lineup).find(k=>live.lineup[k]===b.dataset.p);if(sid)tapSlot(sid)};
 $('hint').onclick=e=>{if(e.target.id==='cancelSel'){sel=null;renderPlayers()}if(e.target.id==='toBench'){const nl={...live.lineup};delete nl[sel.id];setLineup(nl);sel=null;saveLive();renderPlayers()}};
-$('prop').onclick=e=>{if(e.target.id==='applyProp')applyProp();if(e.target.id==='skipProp'){if(prop&&prop.auto){markMoment();saveLive()}prop=null;renderProp()}};
+$('prop').onclick=e=>{if(e.target.id==='applyProp')applyProp();if(e.target.id==='skipProp'){if(prop&&prop.auto&&!prop.gk){markMoment();saveLive()}prop=null;renderProp()}};
 $('prop').onchange=e=>{const i=e.target.dataset.i;if(i!=null&&prop[i])prop[i].ok=e.target.checked};
 $('addPlayer').onclick=()=>{team.players.push({id:'p'+uid(),name:'Nieuwe speler',pos:'Allround',mor:'Medium'});saveTeam();renderRoster();const ins=$('roster').querySelectorAll('input');ins[ins.length-1]?.select()};
 $('roster').addEventListener('input',e=>{const tr=e.target.closest('tr'),f=e.target.dataset.f;if(!tr||!f)return;const p=P(tr.dataset.id);if(!p)return;
@@ -666,8 +666,8 @@ function checkCards(){if(!canW)return;let ch=false;for(const c of activeCards())
   if(c.slot&&!live.lineup[c.slot]&&isAvail(p)){setLineup({...live.lineup,[c.slot]:c.pid},true);flash((p?.name||'Speler')+' terug');whistle(1,.4)}else flash('Kaart voorbij: '+(p?.name||''))}}
  if(ch){saveLive();renderAll()}}
 function renderCards(){setHTML($('cardsLine'),activeCards().map(c=>`<span class="cchip ${c.color}">${esc(P(c.pid)?.name||'')} ${c.until==null?'rood':mmss(c.until-gc())}</span>`).join(''))}
-function liveAsMatch(){const names={};team.players.forEach(p=>names[p.id]=p.name);return {rot:rotGK(),date:live.date,captain:live.captain||null,motm:live.motm||null,opp:live.opp,us:live.us,them:live.them,goals:live.goals,total:Math.round(gc()),played:snapshotPlayed(),avail:team.players.filter(isAvail).map(p=>p.id),gk:live.lineup.gk||null,names,q:live.clock.q,done:live.clock.done,final:live.clock.done&&live.clock.q>=4}}
-$('reportBtn').onclick=()=>{if(gc()<=0&&!live.us&&!live.them){toast('Er is nog niet gespeeld');return}openReport(liveAsMatch())};
+function liveAsMatch(){const names={};team.players.forEach(p=>names[p.id]=p.name);return {rot:rotGK(),cards:live.cards||[],date:live.date,captain:live.captain||null,motm:live.motm||null,opp:live.opp,us:live.us,them:live.them,goals:live.goals,total:Math.round(gc()),played:snapshotPlayed(),avail:team.players.filter(isAvail).map(p=>p.id),gk:live.lineup.gk||null,names,q:live.clock.q,done:live.clock.done,final:live.clock.done&&live.clock.q>=4}}
+$('reportBtn').onclick=()=>{if(!live.clock.run&&gc()<=0){toast('Druk eerst op Start, daarna kun je altijd een verslag delen');return}openReport(liveAsMatch())};
 let repM=null,repId=null,repT=null;
 function noteLines(txt,max){const mc=document.createElement('canvas').getContext('2d');mc.font='italic 600 32px Barlow,Helvetica,Arial,sans-serif';const out=[];for(const para of String(txt||'').trim().split(/\n+/)){let cur='';for(const w of para.split(/\s+/)){const n=cur?cur+' '+w:w;if(mc.measureText(n).width>max&&cur){out.push(cur);cur=w}else cur=n}if(cur)out.push(cur)}return out.slice(0,4)}
 $('noteIn').oninput=e=>{if(!repM)return;repM.note=e.target.value;if(repId){const mm=matches.find(x=>x.id===repId);if(mm){mm.note=repM.note;try{localStorage.setItem('hc:matches',JSON.stringify(matches))}catch(err){}}}clearTimeout(repT);repT=setTimeout(()=>openReport(repM,repId,true),450)};
@@ -676,7 +676,7 @@ async function openReport(m,mid,keepField){repM=m;repId=mid||null;const nmOf=id=
  const keep=m.rot?new Set():new Set(team.players.filter(p=>p.pos==='Keeper').map(p=>p.id));if(m.gk&&!m.rot)keep.add(m.gk);
  const rows=(m.avail||[]).map(id=>({id,name:nmOf(id),sec:m.played?.[id]||0,gk:keep.has(id)})).sort((a,b)=>(b.gk-a.gk)||b.sec-a.sec||a.name.localeCompare(b.name,'nl'));
  const gs=(m.goals||[]).slice().sort((a,b)=>gMin(a)-gMin(b));const our=gs.filter(g=>!g.them);
- const nl=noteLines(m.note,W-200),rowH=54,topH=600,midH=40+(our.length?60+Math.min(2,Math.ceil(our.length/4))*44:0)+(m.captain?54:0)+(m.motm?54:0)+(nl.length?nl.length*42+40:0)+30,H=topH+midH+90+rows.length*rowH+150;
+ const CK={groen:['#55c27c','Groene'],geel:['#f2c230','Gele'],rood:['#e0412f','Rode']},cardsL=(m.cards||[]).filter(c=>CK[c.color]),nl=noteLines(m.note,W-200),rowH=54,topH=600,midH=40+(our.length?60+Math.min(2,Math.ceil(our.length/4))*44:0)+(m.captain?54:0)+(m.motm?54:0)+(cardsL.length*60)+(nl.length?nl.length*42+40:0)+30,H=topH+midH+90+rows.length*rowH+150;
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  try{await Promise.all([document.fonts.load('800 100px "Barlow Condensed"'),document.fonts.load('600 40px Barlow'),document.fonts.load('700 40px Barlow')])}catch(e){}
  x.fillStyle='#f4f7f4';x.fillRect(0,0,W,H);
@@ -694,6 +694,7 @@ async function openReport(m,mid,keepField){repM=m;repId=mid||null;const nmOf=id=
   lines.slice(0,2).forEach(l=>{x.fillText(l,70,y);y+=44})}
  if(m.motm){y+=our.length?14:0;x.fillStyle='#f2c230';x.beginPath();x.arc(88,y-11,20,0,7);x.fill();x.fillStyle='#122018';x.textAlign='center';x.font=`800 24px ${B}`;x.fillText('★',88,y-2);x.textAlign='left';x.fillStyle='#122018';x.font=`600 32px ${B}`;x.fillText('Man of the match: '+nmOf(m.motm),122,y);y+=54}
  if(m.captain){y+=our.length&&!m.motm?14:0;x.fillStyle='#ff5b2e';x.beginPath();x.arc(88,y-11,20,0,7);x.fill();x.fillStyle='#fff';x.textAlign='center';x.font=`800 26px ${B}`;x.fillText('C',88,y-2);x.textAlign='left';x.fillStyle='#122018';x.font=`600 32px ${B}`;x.fillText('Captain: '+nmOf(m.captain),122,y);y+=40}
+ cardsL.forEach(c=>{y+=16;const k=CK[c.color];x.fillStyle=k[0];x.beginPath();x.roundRect?x.roundRect(76,y-34,24,32,4):x.rect(76,y-34,24,32);x.fill();x.fillStyle='#122018';x.font=`600 32px ${B}`;x.textAlign='left';x.fillText(k[1]+' kaart: '+nmOf(c.pid)+' '+Math.floor((c.from||0)/60)+"'",122,y);y+=44});
  if(nl.length){y+=26;x.fillStyle='#0b2a5b';x.fillRect(70,y-30,6,nl.length*42+6);x.fillStyle='#122018';x.font=`italic 600 32px ${B}`;nl.forEach((l,i)=>x.fillText(l,94,y+i*42))}
  y=topH+midH+20;x.fillStyle='#0b2a5b';x.font=`800 34px ${F}`;x.fillText('SPEELMINUTEN',70,y);
  const tot=Math.max(1,m.total||1),bx=330,bw=W-bx-180;x.fillStyle='#5c6b62';x.font=`500 24px ${B}`;x.textAlign='right';x.fillText('van '+Math.round(tot/60)+' min',W-70,y);x.textAlign='left';y+=30;
@@ -705,19 +706,19 @@ async function openReport(m,mid,keepField){repM=m;repId=mid||null;const nmOf=id=
   x.fillStyle='#122018';x.font=`800 32px ${F}`;x.textAlign='right';x.fillText(Math.round(r.sec/60)+"'",W-70,ry+38);x.textAlign='left'});
  x.fillStyle='#5c6b62';x.font=`500 24px ${B}`;x.fillText('Blauw = keeper. Eerlijk wisselen met HeadCoach.',70,H-60);x.textAlign='right';x.fillStyle='#0b2a5b';x.font=`800 36px ${F}`;x.fillText('HeadCoach',W-70,H-56);
  const field=rows.filter(r=>!r.gk&&r.sec>0).map(r=>Math.round(r.sec/60));const sc=our.map(g=>(g.pid?nmOf(g.pid):(g.name||'?'))+' ('+gMin(g)+"')");
- const txt=`${us?.name||'Wij'} JO12 – ${op?.name||'tegenstander'} ${m.opp?.team||''}: ${m.us}-${m.them}${m.final?'':' (tussenstand)'}`+(sc.length?`\nDoelpunten: ${sc.join(', ')}`:'')+(m.motm?`\nMan of the match: ${nmOf(m.motm)}`:'')+(m.captain?`\nCaptain: ${nmOf(m.captain)}`:'')+(field.length?`\nSpeeltijd veldspelers: ${Math.min(...field)} tot ${Math.max(...field)} minuten`:'');
+ const txt=`${us?.name||'Wij'} JO12 – ${op?.name||'tegenstander'} ${m.opp?.team||''}: ${m.us}-${m.them}${m.final?'':' (tussenstand)'}`+(sc.length?`\nDoelpunten: ${sc.join(', ')}`:'')+(m.motm?`\nMan of the match: ${nmOf(m.motm)}`:'')+(m.captain?`\nCaptain: ${nmOf(m.captain)}`:'')+(cardsL.length?`\nKaarten: ${cardsL.map(c=>CK[c.color][1].toLowerCase()+' '+nmOf(c.pid)+' '+Math.floor((c.from||0)/60)+"'").join(', ')}`:'')+(field.length?`\nSpeeltijd veldspelers: ${Math.min(...field)} tot ${Math.max(...field)} minuten`:'');
  showCanvas(c,txt+(m.note&&m.note.trim()?'\n\n'+m.note.trim():''),true);$('noteWrap').hidden=false;if(!keepField)$('noteIn').value=m.note||''}
 function setPresent(id,yes){pushUndo();live.absent=live.absent||{};if(yes)delete live.absent[id];else{live.absent[id]=true;const nl={...live.lineup};let ch=false;for(const k in nl)if(nl[k]===id){delete nl[k];ch=true}if(ch)setLineup(nl,true);if(live.captain===id)live.captain=null}saveLive();renderAll()}
 $('allPresent').onclick=()=>{pushUndo();live.absent={};saveLive();const sv=document.activeElement;if(sv)sv.blur();renderAll()};
 $('presBtn').onclick=()=>{document.querySelector('#tabs button[data-t=roster]').click();$('tabs').scrollIntoView({behavior:'smooth'})};
-function moments(){const Q=qLen(),si=subInt(),ts=[];for(let q=1;q<=4;q++){if(q>1)ts.push({t:(q-1)*Q,label:'K'+q});if(si>0)for(let k=1;k*si<Q-5;k++)ts.push({t:(q-1)*Q+k*si,label:'K'+q+' '+mmss(k*si)})}return ts}
+function moments(){const Q=qLen(),si=subInt(),END=4*Q,ts=[],seen=new Set();for(let t=si;t<END-5;t+=si){const q=Math.floor(t/Q)+1,w=t-(q-1)*Q;ts.push({t,label:w<1?'K'+q:'K'+q+' '+mmss(w),gk:false});seen.add(Math.round(t))}if(rotGK())for(let q=2;q<=4;q++){const t=(q-1)*Q;if(!seen.has(t))ts.push({t,label:'K'+q,gk:true})}return ts.sort((a,b)=>a.t-b.t)}
 function buildSchedule(){let L={...live.lineup};if(!Object.values(L).filter(Boolean).length)return null;
  const pm={},g0=gc();for(const p of team.players)pm[p.id]=played(p.id);
  const onS=()=>new Set(Object.values(L).filter(Boolean));const sat={...(live.sat||{})};
  const segs=[{label:g0>0?'Nu':'K1',L:{...L}}];let tPrev=g0;
  for(const m of moments().filter(m=>m.t>g0+5)){for(const id of onS())pm[id]=(pm[id]||0)+(m.t-tPrev);tPrev=m.t;
-  const sw=planSubs(L,id=>pm[id]||0,sat,Math.abs(m.t%qLen())<1);for(const x of sw)L[x.slot]=x.in;const o=onS();
-  for(const p of team.players){if(!isAvail(p)||fixedGK(p))continue;sat[p.id]=o.has(p.id)?0:(sat[p.id]||0)+1}
+  const sw=planSubs(L,id=>pm[id]||0,sat,Math.abs(m.t%qLen())<1,m.gk);for(const x of sw)L[x.slot]=x.in;const o=onS();
+  if(!m.gk)for(const p of team.players){if(!isAvail(p)||fixedGK(p))continue;sat[p.id]=o.has(p.id)?0:(sat[p.id]||0)+1}
   segs.push({label:m.label,L:{...L}})}
  const end=4*qLen();for(const id of onS())pm[id]=(pm[id]||0)+(end-tPrev);
  const slots=FORM[live.formation].s,posOf=(seg,id)=>{const k=Object.keys(seg.L).find(k=>seg.L[k]===id);return k?(ABBR[slots.find(x=>x.id===k)?.pos]||'•'):''};
